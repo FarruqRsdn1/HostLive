@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Latihan Host Live TikTok (Mode Jualan)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        touch-action: manipulation;
+      }
+      .live-badge {
+        background: linear-gradient(to right, #ff2d55, #ff5d3a);
+      }
+      /* Styling untuk scrollbar */
+      .scrollable-container::-webkit-scrollbar,
+      .comment-container::-webkit-scrollbar {
+        width: 5px;
+      }
+      .scrollable-container::-webkit-scrollbar-track,
+      .comment-container::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .scrollable-container::-webkit-scrollbar-thumb,
+      .comment-container::-webkit-scrollbar-thumb {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+      }
+      .comment-item {
+        background-color: rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(2px);
+        animation: slideInUp 0.5s ease-out;
+      }
+      .product-tag {
+        background-color: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(5px);
+      }
+      .gift-animation {
+        position: absolute;
+        bottom: 120px;
+        left: 50%;
+        transform: translateX(-50%) scale(0);
+        animation: gift-pop 3s ease-out;
+      }
+      @keyframes gift-pop {
+        0% {
+          transform: translateX(-50%) scale(0) translateY(50px);
+          opacity: 0;
+        }
+        20% {
+          transform: translateX(-50%) scale(1.2) translateY(0);
+          opacity: 1;
+        }
+        40% {
+          transform: translateX(-50%) scale(1) translateY(0);
+        }
+        80% {
+          transform: translateX(-50%) scale(1) translateY(0);
+          opacity: 1;
+        }
+        100% {
+          transform: translateX(-50%) scale(1) translateY(-100px);
+          opacity: 0;
+        }
+      }
+      @keyframes slideInUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .option-btn.selected {
+        background-color: #e9435a;
+        color: white;
+        border-color: #e9435a;
+      }
+      /* Styling untuk Poin Penting */
+      .help-icon {
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .help-icon:hover {
+        transform: scale(1.2);
+      }
+      .key-points {
+        background-color: rgba(255, 215, 77, 0.1);
+        border-left: 3px solid #ffd74d;
+        color: #ffd74d;
+      }
+    </style>
+  </head>
+  <body class="bg-black flex items-center justify-center min-h-screen">
+    <div
+      class="w-full max-w-sm h-[90vh] max-h-[800px] bg-gray-800 rounded-3xl shadow-2xl overflow-hidden relative flex flex-col"
+    >
+      <div id="video-container" class="absolute inset-0 z-0">
+        <div
+          id="camera-placeholder"
+          class="w-full h-full bg-gray-900 flex flex-col items-center justify-start text-white text-center p-4 overflow-y-auto scrollable-container"
+        >
+          <!-- Konten akan di-generate oleh JavaScript -->
+        </div>
+        <video
+          id="live-video"
+          class="w-full h-full object-cover hidden"
+          autoplay
+          playsinline
+        ></video>
+      </div>
+
+      <div
+        id="live-overlay"
+        class="relative z-10 flex flex-col h-full p-4 text-white hidden"
+      >
+        <header class="flex items-center justify-between">
+          <div class="flex items-center gap-2 bg-black/30 p-1.5 rounded-full">
+            <img
+              src="https://placehold.co/40x40/E9435A/FFFFFF?text=H"
+              alt="Host Avatar"
+              class="w-8 h-8 rounded-full border-2 border-rose-500"
+            />
+            <div>
+              <p class="font-semibold text-sm">Nama Host Anda</p>
+              <p id="mode-indicator" class="text-xs text-gray-300">
+                Latihan Jualan
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 bg-black/30 p-1.5 rounded-full">
+              <i class="fas fa-eye text-sm"></i>
+              <span id="viewer-count" class="font-bold text-sm">15.2K</span>
+            </div>
+            <div class="live-badge px-3 py-1 text-sm font-bold rounded-md">
+              LIVE
+            </div>
+            <button
+              id="end-button"
+              class="w-8 h-8 flex items-center justify-center bg-black/30 rounded-full"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="mt-4">
+          <div
+            id="product-info"
+            class="product-tag inline-block p-2 rounded-lg text-xs"
+          >
+            <!-- Info produk akan diisi oleh JS -->
+          </div>
+        </div>
+
+        <div class="flex-grow"></div>
+
+        <div
+          class="h-1/3 max-h-[250px] overflow-y-auto comment-container flex flex-col justify-end"
+        >
+          <div id="comments-list" class="flex flex-col gap-2 p-2"></div>
+        </div>
+
+        <footer class="mt-4 flex items-center gap-2">
+          <div class="flex-grow relative">
+            <input
+              type="text"
+              id="comment-input"
+              placeholder="Tambahkan komentar..."
+              class="w-full bg-black/30 border border-white/20 rounded-full py-2.5 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+            <button
+              id="send-comment"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-300"
+            >
+              <i class="fas fa-paper-plane fa-lg"></i>
+            </button>
+          </div>
+          <button
+            class="w-10 h-10 flex items-center justify-center bg-black/30 rounded-full"
+          >
+            <i class="fas fa-shopping-cart fa-lg text-yellow-400"></i>
+          </button>
+          <button
+            class="w-10 h-10 flex items-center justify-center bg-black/30 rounded-full"
+          >
+            <i class="fas fa-gift fa-lg text-rose-400"></i>
+          </button>
+        </footer>
+      </div>
+
+      <div id="gift-animation-container"></div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const cameraPlaceholder = document.getElementById("camera-placeholder");
+        const liveOverlay = document.getElementById("live-overlay");
+        const liveVideo = document.getElementById("live-video");
+        const commentContainer = document.querySelector(".comment-container");
+        const commentsList = document.getElementById("comments-list");
+        const viewerCountEl = document.getElementById("viewer-count");
+        const commentInput = document.getElementById("comment-input");
+        const sendCommentButton = document.getElementById("send-comment");
+        const giftAnimationContainer = document.getElementById(
+          "gift-animation-container"
+        );
+        const endButton = document.getElementById("end-button");
+        const productInfo = document.getElementById("product-info");
+        const modeIndicator = document.getElementById("mode-indicator");
+
+        let commentInterval, viewerInterval;
+        let selectedProductKey = null;
+        let selectedMode = null;
+
+        // Variabel untuk analisis performa
+        let sessionStartTime = null;
+        let lastQuestionTime = null;
+        let responseTimes = [];
+        let questionsAnswered = 0;
+
+        const products = {
+          skincare: {
+            name: "Skincare Glowing Set",
+            questions: [
+              {
+                q: "Bisa untuk kulit sensitif gak kak?",
+                a: "Tentu! Sudah teruji dermatologis, bebas alkohol & paraben.",
+              },
+              {
+                q: "Ini udah BPOM belum?",
+                a: "Sudah dong, semua produk kita terdaftar resmi di BPOM.",
+              },
+              {
+                q: "Cara pakainya gimana ya?",
+                a: "Urutannya: Facial Wash -> Toner -> Serum -> Day/Night Cream.",
+              },
+              {
+                q: "Aman untuk ibu hamil?",
+                a: "Untuk ibu hamil & menyusui kami sarankan konsultasi ke dokter dulu ya.",
+              },
+              {
+                q: "Kalau dibandingin sama merk X, bagus mana?",
+                a: "Produk kita unggul di kandungan Niacinamide 10%.",
+              },
+            ],
+          },
+          baju: {
+            name: "Kaos Grafis Keren",
+            questions: [
+              {
+                q: "Bahannya katun combed 30s bukan kak?",
+                a: "Betul kak, pakai Katun Combed 30s premium. Adem & lembut.",
+              },
+              {
+                q: "Sablonnya DTF atau plastisol?",
+                a: "Kita pakai sablon Plastisol ya, lebih awet dan warnanya solid.",
+              },
+              {
+                q: "Ini oversize atau regular fit?",
+                a: "Modelnya regular fit ya kak, size chart ada di deskripsi.",
+              },
+              {
+                q: "Bahannya adem gak kak?",
+                a: "Adem banget kak, karena 100% katun.",
+              },
+            ],
+          },
+          celana: {
+            name: "Celana Kargo Tactical",
+            questions: [
+              {
+                q: "Ini bahannya ripstop ya?",
+                a: "Betul, bahannya ripstop, kuat dan tidak mudah sobek.",
+              },
+              {
+                q: "Ukuran 32 ready?",
+                a: "Ready kak, untuk ukuran 32. Silakan langsung di-checkout.",
+              },
+              {
+                q: "Pinggangnya karet atau kancing?",
+                a: "Bagian belakang pinggang ada karetnya kak, jadi lebih fleksibel.",
+              },
+              {
+                q: "Total ada berapa kantong kak?",
+                a: "Total ada 6 kantong, sangat fungsional.",
+              },
+            ],
+          },
+          sepatu: {
+            name: "Sneakers Lari Ringan",
+            questions: [
+              {
+                q: "Ukuran 42 ada kak?",
+                a: "Ukuran 42 ready stock, silakan diorder sebelum kehabisan.",
+              },
+              {
+                q: "Ini original atau KW?",
+                a: "100% Original dan bergaransi resmi kak.",
+              },
+              {
+                q: "Insolenya empuk gak?",
+                a: "Sangat empuk, pakai teknologi CloudFoam, nyaman untuk lari.",
+              },
+              {
+                q: "Kalau kena air gampang rusak gak?",
+                a: "Upper-nya dari bahan mesh yang cepat kering.",
+              },
+            ],
+          },
+          motor: {
+            name: "Motor Matic Urban",
+            questions: [
+              {
+                q: "Ini DP-nya berapa kak?",
+                a: "DP mulai dari 2 jutaan aja kak, bisa langsung proses.",
+              },
+              {
+                q: "Cicilan per bulan berapa untuk 3 tahun?",
+                a: "Untuk tenor 3 tahun, cicilannya sekitar 800 ribuan.",
+              },
+              {
+                q: "STNK dan BPKB urusnya berapa lama?",
+                a: "Proses STNK sekitar 14 hari kerja, BPKB sekitar 2-3 bulan.",
+              },
+              {
+                q: "Konsumsi bensinnya irit gak?",
+                a: "Sangat irit, bisa sampai 50 km per liter.",
+              },
+            ],
+          },
+          mobil: {
+            name: "Mobil SUV Keluarga",
+            questions: [
+              {
+                q: "Bisa kredit gak? Syaratnya apa aja?",
+                a: "Bisa banget kak, syaratnya KTP, KK, dan slip gaji. Proses dibantu.",
+              },
+              {
+                q: "Ada diskon akhir tahun?",
+                a: "Ada kak, diskon puluhan juta khusus pemesanan saat live ini!",
+              },
+              {
+                q: "Pajak tahunannya berapa?",
+                a: "Pajak tahunan sekitar 4 jutaan kak, tergolong rendah.",
+              },
+              {
+                q: "Fitur keselamatannya apa aja?",
+                a: "Lengkap, sudah ada ABS, EBD, dan 6 Airbag.",
+              },
+            ],
+          },
+          wifi: {
+            name: "Paket Internet Cepat",
+            questions: [
+              {
+                q: "Ini cover areanya mana aja?",
+                a: "Untuk area Bandung sudah tercover semua kak. Boleh info kecamatan?",
+              },
+              {
+                q: "Kecepatannya berapa Mbps?",
+                a: "Paket ini 30 Mbps, upload dan download simetris 1:1.",
+              },
+              {
+                q: "Ada FUP nya gak?",
+                a: "Ini paket unlimited tanpa FUP kak, jadi speed tidak akan turun.",
+              },
+              {
+                q: "Biaya pemasangan berapa?",
+                a: "Khusus pendaftaran saat live, biaya pemasangan gratis!",
+              },
+            ],
+          },
+          hp: {
+            name: "Smartphone Flagship Killer",
+            questions: [
+              {
+                q: "RAM sama storage-nya berapa?",
+                a: "Varian ini RAM 8GB, storage internal 256GB.",
+              },
+              {
+                q: "Dapat charger di dalam box?",
+                a: "Lengkap! Dapat kepala charger 67W Super Fast Charging.",
+              },
+              {
+                q: "Kalau buat main game berat panas gak?",
+                a: "Aman kak, sudah ada sistem pendingin LiquidCool 2.0.",
+              },
+              {
+                q: "Garansinya resmi?",
+                a: "Garansi resmi 1 tahun kak, bisa klaim di service center.",
+              },
+            ],
+          },
+          laptop: {
+            name: "Laptop Gaming RTX",
+            questions: [
+              {
+                q: "VGA-nya RTX seri berapa?",
+                a: "Pakai NVIDIA GeForce RTX 4060 8GB, kuat buat main game AAA.",
+              },
+              {
+                q: "Layarnya udah 144Hz?",
+                a: "Betul, layarnya sudah 144Hz dengan 100% sRGB.",
+              },
+              {
+                q: "Bisa upgrade RAM/SSD?",
+                a: "Sangat bisa, ada 2 slot RAM dan 2 slot M.2 SSD.",
+              },
+              {
+                q: "Sistem pendinginnya bagus gak?",
+                a: "Pakai dual fan dan 5 heatpipe, suhu dijamin adem.",
+              },
+            ],
+          },
+          sabuk: {
+            name: "Ikat Pinggang Kulit Asli",
+            questions: [
+              {
+                q: "Ini kulit sapi asli?",
+                a: "100% kulit sapi asli, bukan sintetis. Uang kembali jika palsu.",
+              },
+              {
+                q: "Kepala gespernya dari bahan apa?",
+                a: "Kepala gespernya dari bahan solid brass, anti karat.",
+              },
+              {
+                q: "Ada box-nya gak?",
+                a: "Dapat kak, sudah termasuk premium hardbox, cocok untuk kado.",
+              },
+              {
+                q: "Ada jaminan kulit asli?",
+                a: "Tentu, kami berikan garansi 1 tahun untuk kulitnya.",
+              },
+            ],
+          },
+        };
+        const flashSaleQuestions = [
+          "Stok sisa berapa kak?",
+          "Langsung CO sekarang!",
+          "Vouchernya kok gak bisa dipake?",
+          "Kirim hari ini juga kan?",
+          "Habis ini harganya normal lagi?",
+          "Warna merah masih ada?",
+          "Gercep! Jangan sampai kehabisan!",
+          "Dapat gratis ongkir gak?",
+          "Ini harga beneran segitu? Murah banget!",
+          "Cara klaim vouchernya gimana?",
+        ];
+        const negativeComments = [
+          "Ah, di toko sebelah lebih murah kak.",
+          "Beneran ori gak nih? Kok harganya miring?",
+          "Kemarin beli di sini pengirimannya lama banget.",
+          "Kualitasnya jelek, baru dipake udah rusak.",
+          "Adminnya slow response, dicuekin mulu.",
+          "Fotonya bagus, pas dateng barangnya beda.",
+          "Ini produk abal-abal ya?",
+          "Jangan percaya guys, banyak review jeleknya.",
+          "Host-nya kurang meyakinkan, kayak gak paham produk.",
+          "Promonya boongan, harganya sama aja kayak biasa.",
+        ];
+
+        const productIcons = {
+          skincare: "💄",
+          baju: "👚",
+          celana: "👖",
+          sepatu: "�",
+          motor: "🏍️",
+          mobil: "🚗",
+          wifi: "📶",
+          hp: "📱",
+          laptop: "💻",
+          sabuk: "🎗️",
+        };
+        const dummyUsers = [
+          "PecintaSenja",
+          "RajaGombal",
+          "AnakIndie",
+          "PemburuDiskon",
+          "GamerSejati",
+          "RatuMasak",
+          "SiPalingUpdate",
+          "TukangJalan",
+          "KucingOren",
+          "PencariIlmu",
+          "Bunda Gaul",
+          "SultanMuda",
+        ];
+        const generalComments = [
+          "Halo kak! Semangat ya livenya! 🔥",
+          "Spill outfitnya dong kak, keren banget!",
+          "Lagi di mana itu kak? Viewnya bagus.",
+          "Kakak asalnya dari mana?",
+          "Suaranya jelas banget, pakai mic apa?",
+          "Sapa aku dong kak, dari Bandung nih!",
+          "Cek keranjang kuning!",
+          "Kok sepi kak?",
+        ];
+        const giftEmojis = ["🎁", "💖", "🚀", "⭐", "💎", "👑"];
+
+        function showProductSelection() {
+          selectedProductKey = null;
+          selectedMode = null;
+          let productButtonsHTML = "";
+          for (const key in productIcons) {
+            if (products[key]) {
+              productButtonsHTML += `<button data-product="${key}" class="option-btn border-2 border-gray-600 rounded-full px-4 py-2 text-sm transition hover:bg-rose-500 hover:border-rose-500">${productIcons[key]} ${products[key].name}</button>`;
+            }
+          }
+
+          cameraPlaceholder.innerHTML = `
+                    <div class="w-full flex-shrink-0 pt-8">
+                        <i class="fas fa-store fa-3x mb-4"></i>
+                        <h2 class="text-xl font-bold mb-2">1. Pilih Produk</h2>
+                    </div>
+                    <div id="product-options" class="grid grid-cols-2 gap-3 mb-4 w-full px-4">${productButtonsHTML}</div>
+                    
+                    <div class="w-full flex-shrink-0">
+                        <h2 class="text-xl font-bold mb-2 mt-4">2. Pilih Mode Latihan</h2>
+                        <div id="mode-options" class="grid grid-cols-2 gap-3 mb-6 w-full px-4">
+                            <button data-mode="normal" class="option-btn border-2 border-gray-600 rounded-full px-6 py-2 transition hover:bg-rose-500 hover:border-rose-500">Normal</button>
+                            <button data-mode="flash_sale" class="option-btn border-2 border-gray-600 rounded-full px-6 py-2 transition hover:bg-rose-500 hover:border-rose-500">⚡ Flash Sale</button>
+                            <button data-mode="negative_comment" class="option-btn border-2 border-gray-600 rounded-full px-6 py-2 transition hover:bg-rose-500 hover:border-rose-500">😠 Kom. Negatif</button>
+                            <button data-mode="banyak_tanya" class="option-btn border-2 border-gray-600 rounded-full px-6 py-2 transition hover:bg-rose-500 hover:border-rose-500">🤔 Banyak Tanya</button>
+                        </div>
+
+                        <button id="start-button" class="bg-rose-500 text-white font-bold py-3 px-8 rounded-full transition-transform transform active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed mb-8" disabled>
+                            Mulai Latihan Live
+                        </button>
+                    </div>
+                `;
+          cameraPlaceholder.classList.remove("hidden");
+          liveOverlay.classList.add("hidden");
+          liveVideo.classList.add("hidden");
+          attachSelectionListeners();
+        }
+
+        function attachSelectionListeners() {
+          const productOptions = document.getElementById("product-options");
+          const modeOptions = document.getElementById("mode-options");
+          const startButton = document.getElementById("start-button");
+
+          function checkSelections() {
+            if (selectedProductKey && selectedMode) {
+              startButton.disabled = false;
+            } else {
+              startButton.disabled = true;
+            }
+          }
+
+          productOptions.addEventListener("click", (e) => {
+            if (e.target.closest(".option-btn")) {
+              const button = e.target.closest(".option-btn");
+              productOptions
+                .querySelectorAll(".option-btn")
+                .forEach((btn) => btn.classList.remove("selected"));
+              button.classList.add("selected");
+              selectedProductKey = button.dataset.product;
+              checkSelections();
+            }
+          });
+
+          modeOptions.addEventListener("click", (e) => {
+            if (e.target.closest(".option-btn")) {
+              const button = e.target.closest(".option-btn");
+              modeOptions
+                .querySelectorAll(".option-btn")
+                .forEach((btn) => btn.classList.remove("selected"));
+              button.classList.add("selected");
+              selectedMode = button.dataset.mode;
+              checkSelections();
+            }
+          });
+
+          startButton.addEventListener("click", startLive);
+        }
+
+        function addComment(
+          user,
+          text,
+          isHost = false,
+          answerPoints = null,
+          isQuestion = false
+        ) {
+          const commentEl = document.createElement("div");
+          commentEl.className =
+            "comment-item p-2 rounded-lg flex items-start gap-2 text-sm";
+
+          const avatarColor = isHost ? "bg-rose-500" : "bg-blue-500";
+          const userTextColor = isHost ? "text-rose-300" : "text-cyan-300";
+
+          const commentContentDiv = document.createElement("div");
+          commentContentDiv.className = "flex-1";
+
+          const userP = document.createElement("p");
+          userP.className = `${userTextColor} font-semibold`;
+          userP.textContent = user;
+
+          const textP = document.createElement("p");
+          textP.className = "text-white";
+          textP.textContent = text;
+
+          commentContentDiv.appendChild(userP);
+          commentContentDiv.appendChild(textP);
+
+          if (answerPoints) {
+            const helpIcon = document.createElement("i");
+            helpIcon.className =
+              "fas fa-lightbulb text-yellow-300 ml-2 help-icon";
+            textP.appendChild(helpIcon);
+
+            const answerDiv = document.createElement("div");
+            answerDiv.className =
+              "key-points hidden mt-2 p-2 rounded-md text-xs";
+            answerDiv.textContent = answerPoints;
+            commentContentDiv.appendChild(answerDiv);
+
+            helpIcon.addEventListener("click", (e) => {
+              e.stopPropagation();
+              answerDiv.classList.toggle("hidden");
+            });
+          }
+
+          if (isQuestion && !isHost) {
+            lastQuestionTime = Date.now();
+          }
+
+          const avatarDiv = document.createElement("div");
+          avatarDiv.className = `w-6 h-6 ${avatarColor} rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold`;
+          avatarDiv.textContent = user.charAt(0);
+
+          commentEl.appendChild(avatarDiv);
+          commentEl.appendChild(commentContentDiv);
+
+          commentsList.append(commentEl);
+          commentContainer.scrollTop = commentContainer.scrollHeight;
+          if (commentsList.children.length > 50) {
+            commentsList.firstChild.remove();
+          }
+        }
+
+        function showGiftAnimation() {
+          const giftEl = document.createElement("div");
+          giftEl.className = "gift-animation text-5xl";
+          giftEl.innerText =
+            giftEmojis[Math.floor(Math.random() * giftEmojis.length)];
+          giftAnimationContainer.appendChild(giftEl);
+          setTimeout(() => giftEl.remove(), 3000);
+        }
+
+        async function startLive() {
+          if (!selectedProductKey || !selectedMode) return;
+          const product = products[selectedProductKey];
+
+          clearInterval(commentInterval);
+          clearInterval(viewerInterval);
+
+          // Reset analisis
+          sessionStartTime = Date.now();
+          responseTimes = [];
+          questionsAnswered = 0;
+          lastQuestionTime = null;
+
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: true,
+            });
+            liveVideo.srcObject = stream;
+            liveVideo.classList.remove("hidden");
+            cameraPlaceholder.classList.add("hidden");
+          } catch (err) {
+            console.error("Error accessing camera: ", err);
+            cameraPlaceholder.innerHTML = `<i class="fas fa-video-slash fa-3x mb-4"></i><p class="text-sm text-gray-400">Gagal mengakses kamera. Simulasi berjalan tanpa video.</p>`;
+            cameraPlaceholder.classList.remove("hidden");
+            liveVideo.classList.add("hidden");
+          }
+          liveOverlay.classList.remove("hidden");
+          liveOverlay.classList.add("flex");
+          productInfo.innerHTML = `<i class="fas fa-tag mr-1"></i> Menjual: <b>${product.name}</b>`;
+
+          if (selectedMode === "flash_sale") {
+            modeIndicator.innerHTML = "Mode: ⚡ Flash Sale";
+            addComment("Sistem", `Mode Flash Sale Dimulai! Siap-siap!`, true);
+            commentInterval = setInterval(() => {
+              addComment(
+                dummyUsers[Math.floor(Math.random() * dummyUsers.length)],
+                flashSaleQuestions[
+                  Math.floor(Math.random() * flashSaleQuestions.length)
+                ],
+                false,
+                null,
+                true
+              );
+            }, 1500);
+          } else if (selectedMode === "negative_comment") {
+            modeIndicator.innerHTML = "Mode: 😠 Komentar Negatif";
+            addComment(
+              "Sistem",
+              `Mode Komentar Negatif Aktif. Latih kesabaranmu!`,
+              true
+            );
+            commentInterval = setInterval(() => {
+              const randomUser =
+                dummyUsers[Math.floor(Math.random() * dummyUsers.length)];
+              if (Math.random() < 0.4) {
+                addComment(
+                  randomUser,
+                  negativeComments[
+                    Math.floor(Math.random() * negativeComments.length)
+                  ],
+                  false,
+                  null,
+                  true
+                );
+              } else {
+                const randomQuestion =
+                  product.questions[
+                    Math.floor(Math.random() * product.questions.length)
+                  ];
+                addComment(
+                  randomUser,
+                  randomQuestion.q,
+                  false,
+                  randomQuestion.a,
+                  true
+                );
+              }
+            }, 7000);
+          } else if (selectedMode === "banyak_tanya") {
+            modeIndicator.innerHTML = "Mode: 🤔 Banyak Tanya";
+            addComment(
+              "Sistem",
+              `Mode Banyak Tanya Aktif. Jawab setiap detailnya!`,
+              true
+            );
+            let questionIndex = 0;
+            const inquisitiveUser = "PenanyaDetail";
+            commentInterval = setInterval(() => {
+              if (questionIndex < product.questions.length) {
+                const question = product.questions[questionIndex];
+                addComment(
+                  inquisitiveUser,
+                  question.q,
+                  false,
+                  question.a,
+                  true
+                );
+                questionIndex++;
+              } else {
+                addComment(
+                  "Sistem",
+                  "Semua pertanyaan detail telah ditanyakan.",
+                  true
+                );
+                clearInterval(commentInterval);
+              }
+            }, 8000);
+          } else {
+            // Normal Mode
+            modeIndicator.innerHTML = "Mode: Normal";
+            addComment(
+              "Sistem",
+              `Selamat datang! Anda sedang menjual '${product.name}'.`,
+              true
+            );
+            commentInterval = setInterval(() => {
+              const randomUser =
+                dummyUsers[Math.floor(Math.random() * dummyUsers.length)];
+              if (Math.random() < 0.75) {
+                const randomQuestion =
+                  product.questions[
+                    Math.floor(Math.random() * product.questions.length)
+                  ];
+                addComment(
+                  randomUser,
+                  randomQuestion.q,
+                  false,
+                  randomQuestion.a,
+                  true
+                );
+              } else {
+                addComment(
+                  randomUser,
+                  generalComments[
+                    Math.floor(Math.random() * generalComments.length)
+                  ]
+                );
+              }
+            }, 5000);
+          }
+
+          viewerInterval = setInterval(() => {
+            let currentViewers = parseFloat(viewerCountEl.textContent) * 1000;
+            const fluctuation = Math.floor(Math.random() * 500) - 200;
+            currentViewers += fluctuation;
+            if (currentViewers < 500) currentViewers = 500;
+            viewerCountEl.textContent =
+              (currentViewers / 1000).toFixed(1) + "K";
+          }, 2000);
+        }
+
+        function showPerformanceReport() {
+          const sessionDuration = Math.round(
+            (Date.now() - sessionStartTime) / 1000
+          );
+          const averageResponseTime =
+            responseTimes.length > 0
+              ? (
+                  responseTimes.reduce((a, b) => a + b, 0) /
+                  responseTimes.length /
+                  1000
+                ).toFixed(2)
+              : 0;
+
+          cameraPlaceholder.innerHTML = `
+                    <div class="w-full flex flex-col items-center justify-center h-full">
+                        <i class="fas fa-chart-line fa-3x mb-4 text-green-400"></i>
+                        <h2 class="text-2xl font-bold mb-4">Laporan Performa</h2>
+                        <div class="text-left w-full max-w-xs space-y-3">
+                            <div class="flex justify-between"><span>Durasi Latihan:</span> <span class="font-bold">${sessionDuration} detik</span></div>
+                            <div class="flex justify-between"><span>Pertanyaan Dijawab:</span> <span class="font-bold">${questionsAnswered}</span></div>
+                            <div class="flex justify-between"><span>Kecepatan Respons Rata-rata:</span> <span class="font-bold">${averageResponseTime} detik</span></div>
+                        </div>
+                        <button id="restart-button" class="mt-8 bg-rose-500 text-white font-bold py-3 px-8 rounded-full transition-transform transform active:scale-95">
+                            Latihan Lagi
+                        </button>
+                    </div>
+                `;
+          document
+            .getElementById("restart-button")
+            .addEventListener("click", showProductSelection);
+        }
+
+        function endLive() {
+          clearInterval(commentInterval);
+          clearInterval(viewerInterval);
+          if (liveVideo.srcObject) {
+            liveVideo.srcObject.getTracks().forEach((track) => track.stop());
+            liveVideo.srcObject = null;
+          }
+          commentsList.innerHTML = "";
+          viewerCountEl.textContent = "15.2K";
+          liveOverlay.classList.add("hidden");
+          cameraPlaceholder.classList.remove("hidden");
+
+          showPerformanceReport();
+        }
+
+        function sendHostComment() {
+          const text = commentInput.value.trim();
+          if (text) {
+            if (lastQuestionTime) {
+              const responseTime = Date.now() - lastQuestionTime;
+              responseTimes.push(responseTime);
+              questionsAnswered++;
+              lastQuestionTime = null; // Reset timer setelah menjawab
+            }
+            addComment("Anda (Host)", text, true);
+            commentInput.value = "";
+          }
+        }
+
+        endButton.addEventListener("click", endLive);
+        sendCommentButton.addEventListener("click", sendHostComment);
+        commentInput.addEventListener("keypress", (e) => {
+          if (e.key === "Enter") {
+            sendHostComment();
+          }
+        });
+
+        showProductSelection();
+      });
+    </script>
+  </body>
+</html>
+�
